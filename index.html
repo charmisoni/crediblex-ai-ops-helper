@@ -3,263 +3,359 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CredibleX AI Ops Helper</title>
-<meta name="description" content="A plain-language look at an AI helper for CredibleX's operations team: sorting customer messages and checking documents and invoices.">
+<title>CredibleX AI Agent Dashboard</title>
+<meta name="description" content="How an AI agent sorts CredibleX's customer messages, checks onboarding documents and invoices, and hands every item to the right team with a clock on it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a friendly explainer a manager, a classmate or a customer can read in five minutes.
-   IDEA: a clear wall chart in an operations room: one story, read top to bottom.
-   PICTURE: the live "message sorting board" up top: messages flowing into team lanes with colour dots.
-   COLOUR and TYPE: white, ink #0b0b10, signal green #00a862 as the band behind the main figure; priority dots red/orange/yellow/grey. Space Grotesk + Inter.
-   LAYOUT: full-width headline, the board, then numbered-free sections with short headings that state their point. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f0d);--ink:light-dark(#0b0b10,#eef2ef);--mute:light-dark(#585d64,#a0a9a3);--line:light-dark(#e4e7e9,#233029);--soft:light-dark(#f4f7f5,#131a16);--green:#00a862;--mist:light-dark(#eafaf2,#0f2a1d);--urg:#d92d20;--high:#ef6820;--norm:#d6a000;--low:#98a2b3;--bad:light-dark(#b42318,#ff8a80);--badbg:light-dark(#fef3f2,#2c1513);--warn:light-dark(#a15c07,#f5c26b);--warnbg:light-dark(#fffaeb,#2a2210);--ok:light-dark(#05603a,#6ee7b7)}
+/* VOICE: an operations control room that anyone can read: calm, exact, every flag explained in plain words.
+   IDEA: a dispatcher's board: every message or file is a card with an owner, a colour and a clock.
+   PICTURE: the agent's pipeline, lit up step by step for the scenario you pick; the live queue beside it.
+   COLOUR and TYPE: white, ink, signal green for "done by the agent"; red/orange/yellow/grey for priority. Space Grotesk + Inter.
+   LAYOUT: top bar with six tabs, finding + figures, then list left / detail right; stacks below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f0d);--ink:light-dark(#0b0b10,#eef2ef);--mute:light-dark(#5a5f66,#9ea79f);--line:light-dark(#e4e7e9,#243029);--soft:light-dark(#f4f7f5,#131a16);--green:#00a862;--mist:light-dark(#eafaf2,#0f2a1d);--urg:#d92d20;--high:#ef6820;--norm:#d6a000;--low:#98a2b3;--bad:light-dark(#b42318,#ff8a80);--badbg:light-dark(#fef3f2,#2c1513);--warn:light-dark(#a15c07,#f5c26b);--warnbg:light-dark(#fffaeb,#2a2210);--ok:light-dark(#05603a,#6ee7b7);--hum:light-dark(#3538cd,#a4a7ff);--humbg:light-dark(#eef4ff,#1a1c3a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
-h2{font-size:clamp(26px,3.2vw,36px);max-width:26ch}h3{font-size:19px;margin:0 0 6px}
-p{margin:10px 0;max-width:68ch}
-.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
-.lead{font-size:19px;color:var(--mute)}.mute{color:var(--mute)}.small{font-size:14px}
-.scroll{overflow-x:auto}a{color:inherit}
-.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
-.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;white-space:nowrap;font-weight:500}
-.t-bad{background:var(--badbg);color:var(--bad)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-ok{background:var(--mist);color:var(--ok)}
-html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:6px}h3{font-size:17px;margin:16px 0 6px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.band{padding:26px max(4vw,16px)}.wrap{max-width:1320px;margin:0 auto}
+.mute{color:var(--mute)}.small{font-size:14px}.scroll{overflow-x:auto}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft);white-space:nowrap;font-weight:500}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+.Fail{background:var(--badbg);color:var(--bad)}.Review{background:var(--warnbg);color:var(--warn)}.Clear{background:var(--mist);color:var(--ok)}.Human{background:var(--humbg);color:var(--hum)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-
 <style>
-.nav{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(5vw,16px)}
-.nav .wrap{display:flex;gap:6px;align-items:center;overflow-x:auto;min-height:56px}
-.nav b{font-family:"Space Grotesk",Inter,sans-serif;margin-right:14px;white-space:nowrap;display:flex;gap:8px;align-items:center}
-.nav b i{width:13px;height:13px;border-radius:3px;background:var(--green)}
-.nav a{flex:none;text-decoration:none;font-size:14px;color:var(--mute);padding:8px 10px;border-radius:8px}
-.nav a:hover,.nav a:focus-visible{color:var(--ink);background:var(--soft);outline:none}
-@media(max-width:900px){.nav{position:static}}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);padding:0 max(4vw,16px)}
+.top .wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-height:60px}
+.brand{font:600 18px "Space Grotesk",Inter,sans-serif;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand i{width:14px;height:14px;background:var(--green);border-radius:3px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{color:inherit;text-decoration:none;padding:9px 12px;border-radius:8px;opacity:.72;font-weight:500;font-size:14px}
+nav a.on{opacity:1;background:color-mix(in srgb,var(--bg) 16%,transparent)}
+.top .x{margin-left:auto;font-size:12.5px;opacity:.7;color:inherit}
+@media(max-width:700px){.top{position:static}}
 </style>
-<nav class="nav" aria-label="Sections"><div class="wrap">
-  <b><i></i>CredibleX AI Ops Helper</b>
-  <a href="#problem">The problem</a><a href="#business">How CredibleX works</a><a href="#helper">What the helper does</a>
-  <a href="#data">What the data says</a><a href="#examples">Examples</a><a href="#results">Test results</a><a href="#words">Glossary</a>
-</div></nav>
-
-<style>
-.hero h1{font-size:clamp(34px,5.4vw,60px);max-width:18ch}
-.board{margin-top:30px;border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--soft)}
-.lanes{display:grid;grid-template-columns:minmax(0,1.1fr) 60px minmax(0,1.6fr);gap:12px;align-items:center}
-.inbox{display:grid;gap:8px}
-.mail{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
-.mail span{color:var(--mute);display:block;font-size:13px}
-.arrow{font:600 34px "Space Grotesk",sans-serif;text-align:center;color:var(--green)}
-.teams{display:grid;gap:8px}
-.lane{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--green);border-radius:0;padding:9px 12px;font-size:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.lane small{color:var(--mute)}
-@media(max-width:700px){.lanes{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg)}}
-</style>
-<header class="band hero" id="top"><div class="wrap">
-  <h1>An AI helper that sorts CredibleX's messages and checks its paperwork</h1>
-  <p class="lead">CredibleX lends money to UAE businesses against their invoices. Every day, customer messages, documents and invoices arrive in one shared inbox. This project shows how an AI helper could read them, spot what is wrong, and hand each one to the right team, with a clock on it.</p>
-  <div class="board" aria-label="Illustration: messages sorted into team lanes">
-    <div class="lanes">
-      <div class="inbox">
-        <div class="mail"><i class="dot" style="background:var(--urg);margin-top:5px"></i><div>"Third reminder, still no reply!"<span>Complaint · Urgent</span></div></div>
-        <div class="mail"><i class="dot" style="background:var(--high);margin-top:5px"></i><div>"Please release funds for invoice 4471"<span>Drawdown request · High</span></div></div>
-        <div class="mail"><i class="dot" style="background:var(--norm);margin-top:5px"></i><div>"Can you send our September statement?"<span>Statement request · Normal</span></div></div>
-        <div class="mail"><i class="dot" style="background:var(--low);margin-top:5px"></i><div>"Grow your sales with our ads!"<span>Spam · filtered out</span></div></div>
-      </div>
-      <div class="arrow" aria-hidden="true">→</div>
-      <div class="teams">
-        <div class="lane"><b>Complaints desk</b><small>#complaints · follow up every 2 hours</small></div>
-        <div class="lane"><b>Operations – disbursements</b><small>#ops-disbursements · follow up daily</small></div>
-        <div class="lane"><b>Operations – servicing</b><small>#ops-servicing · every other day</small></div>
-        <div class="lane" style="border-left-color:var(--low)"><b>Filtered</b><small>no person needed</small></div>
-      </div>
-    </div>
-  </div>
-  <p class="small mute">All companies, people, amounts and documents on this page are invented for a student project (SP Jain × CredibleX). No real customer data is shown.</p>
+<header class="top"><div class="wrap">
+  <div class="brand"><i></i>CredibleX AI agent</div>
+  <nav aria-label="Dashboard sections">
+    <a href="#overview" data-v="overview">Overview</a><a href="#how" data-v="how">How the agent works</a><a href="#inbox" data-v="inbox">Agent inbox</a>
+    <a href="#onboarding" data-v="onboarding">Onboarding checks</a><a href="#drawdowns" data-v="drawdowns">Invoice checks</a><a href="#teams" data-v="teams">Team boards</a>
+  </nav>
+  <a class="x" href="explainer.html">Plain-language explainer →</a>
 </div></header>
 
 <style>
-.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:24px}
-.figs div{padding:14px 16px 6px 0}
-.figs b{display:block;font:600 clamp(34px,4.6vw,54px)/1 "Space Grotesk",Inter,sans-serif}
-.figs span{font-size:15px;color:var(--mute)}
-.green{background:var(--green);color:#03140c}
-.green .figs{border-color:#03140c}.green .figs span,.green .lead{color:#0b3a24}
-@media(max-width:760px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hero{border-bottom:1px solid var(--line)}
+.hero h1{font-size:clamp(28px,3.8vw,44px);max-width:26ch}
+.hero p{max-width:72ch;margin:10px 0 0;color:var(--mute)}
+.figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:22px;border-top:2px solid var(--ink)}
+.figs div{padding:12px 14px 4px 0}
+.figs b{display:block;font:600 clamp(26px,3vw,36px)/1.1 "Space Grotesk",Inter,sans-serif}
+.figs span{font-size:13.5px;color:var(--mute)}
+@media(max-width:820px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<section class="band green" id="problem"><div class="wrap">
-  <h2>The problem: too many messages wait too long</h2>
-  <p class="lead">We studied 270 customer messages (April–September 2025). Most of them landed with the same customer service team or relationship manager, and then had to be passed on by hand.</p>
-  <div class="figs">
-    <div><b>45%</b><span>of finished requests were answered within the promised time</span></div>
-    <div><b>42</b><span>requests still open, all of them past their deadline</span></div>
-    <div><b>15</b><span>customer messages never got a first reply</span></div>
-    <div><b>1.6 h</b><span>typical wait for a first reply (median)</span></div>
-  </div>
+<section class="band hero" id="hero"><div class="wrap">
+  <h1 id="headline">Loading…</h1>
+  <p id="lede"></p>
+  <div class="figs" id="figs"></div>
+  <p class="small mute" style="margin-top:14px">Figures come from the SP Jain × CredibleX synthetic query dataset (270 queries, April–September 2025). Every company, message, document and invoice shown below is invented for the demo.</p>
 </div></section>
 
 <style>
-.journey{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:26px}
-.step{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
-.step .who{font-size:13px;color:var(--mute);margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
-.step.hl{border:2px solid var(--green);background:var(--mist)}
-.step .pill{align-self:flex-start;font-size:12px;font-weight:600;background:var(--green);color:#03140c;border-radius:99px;padding:1px 8px}
-@media(max-width:1000px){.journey{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.journey{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="band" id="business"><div class="wrap">
-  <h2>How CredibleX works, in five steps</h2>
-  <p class="lead">A business sells goods but waits 60–90 days to be paid. CredibleX pays most of the invoice now, keeps a small discount, and collects the full amount from the buyer later. That fills the "working capital gap".</p>
-  <div class="journey">
-    <div class="step hl"><span class="pill">AI helps here</span><h3>Join</h3><p class="small" style="margin:0">The business sends its licence, IDs, bank statements and more. Someone must check every document is there and matches the form.</p><div class="who">Operations team</div></div>
-    <div class="step"><h3>Get approved</h3><p class="small" style="margin:0">Credit looks at the finances and decides how much the business can borrow.</p><div class="who">Credit department · Credit admin</div></div>
-    <div class="step hl"><span class="pill">AI helps here</span><h3>Ask for money</h3><p class="small" style="margin:0">The business uploads an invoice and asks for an advance. Someone must check the invoice is real, correct and not already financed.</p><div class="who">Operations · Relationship managers</div></div>
-    <div class="step hl"><span class="pill">AI helps here</span><h3>Ask questions</h3><p class="small" style="margin:0">Balances, statements, missing documents, portal problems, closing a loan. These messages need to reach the right person fast.</p><div class="who">Customer relationship · Tech</div></div>
-    <div class="step"><h3>Collect</h3><p class="small" style="margin:0">CredibleX collects from the buyer, often across many invoices, and chases late payers.</p><div class="who">Collections · Relationship managers</div></div>
-  </div>
-</div></section>
-
-<style>
-.jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
-.job{border-top:3px solid var(--ink);padding-top:14px}
-.job ul{padding-left:18px;margin:8px 0}.job li{margin:4px 0;font-size:15px}
-.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;font-size:14px}
-.ba div{background:var(--soft);border-radius:10px;padding:10px}.ba b{display:block;font-size:12px;color:var(--mute);font-weight:500}
-.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:30px;font-size:15px}
-.flow span{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg)}
-.flow .ai{background:var(--mist);border-color:var(--green)}.flow i{font-style:normal;color:var(--mute)}
-@media(max-width:900px){.jobs{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="band" id="helper" style="background:var(--soft)"><div class="wrap">
-  <h2>The helper does three jobs</h2>
-  <p class="lead">It never approves money or rejects a customer by itself. It reads, checks and routes. A person always makes the final decision.</p>
-  <div class="jobs">
-    <div class="job"><h3>Sorts every message</h3>
-      <ul><li>Works out what the customer wants (32 types, e.g. "drawdown request", "statement request", "complaint")</li><li>Sets the priority and colour</li><li>Sends it to one owner and one Slack channel, with a backup and a boss to escalate to</li><li>Spots a second request hidden in the same email</li></ul>
-      <div class="ba"><div><b>Before</b>Everything goes to customer service, then gets forwarded</div><div><b>After</b>Lands with the right team in seconds</div></div></div>
-    <div class="job"><h3>Checks joining documents</h3>
-      <ul><li>Ticks off the checklist for the product (8–9 documents)</li><li>Compares names, licence numbers, ID numbers, VAT number and IBAN with the application form</li><li>Flags expired or soon-to-expire documents</li><li>Flags blurry scans for a person to look at</li></ul>
-      <div class="ba"><div><b>Before</b>A person reads every page and compares by eye</div><div><b>After</b>A list of exact differences to fix</div></div></div>
-    <div class="job"><h3>Checks invoices before money goes out</h3>
-      <ul><li>Was the request sent from a registered email?</li><li>Is the buyer or supplier approved? Do the invoice number, amount and 5% VAT add up?</li><li>Was this invoice already financed? Is it too old, too long, or over the limit?</li><li>Is the money going to the right bank account?</li></ul>
-      <div class="ba"><div><b>Before</b>Mistakes found after a back-and-forth with the RM</div><div><b>After</b>Problems caught before anyone approves</div></div></div>
-  </div>
-  <div class="flow" aria-label="How a check works">
-    <span class="ai"><b>AI reads</b> the email or document</span><i>→</i><span><b>Fixed rules check</b> each field</span><i>→</i><span><b>Routed</b> to one owner, with a clock</span><i>→</i><span><b>A person decides</b></span>
-  </div>
-  <p class="small mute">Why split it this way? The AI is good at reading messy text and scans. Fixed rules are better for decisions, because anyone can see exactly why something was flagged.</p>
-</div></section>
-
-<style>
-.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:26px}
-.card{border:1px solid var(--line);border-radius:14px;padding:20px}
-.bars .r{display:grid;grid-template-columns:11em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px;margin:9px 0}
-.bars .t{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}.bars .t i{display:block;height:100%}
-.bars .num{text-align:right;font-variant-numeric:tabular-nums}
-.rules{display:grid;gap:8px;margin-top:6px}.rules div{display:flex;gap:10px;align-items:center;font-size:15px}
-@media(max-width:900px){.charts{grid-template-columns:minmax(0,1fr)}}
+.view{display:none}.view.on{display:block}
+.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@media(max-width:900px){.split,.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px}
+.detail{position:sticky;top:78px;max-height:calc(100vh - 92px);overflow:auto}
+@media(max-width:900px){.detail{position:static;max-height:none}}
+.bars .r{display:grid;grid-template-columns:11em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.bars .t{height:14px;background:var(--soft);border-radius:3px;overflow:hidden;display:flex}.bars .t i{display:block;height:100%}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:480px){.bars .r{grid-template-columns:7.5em minmax(0,1fr) 3em;font-size:13px}}
+.lede2{color:var(--mute);max-width:75ch;margin:0 0 16px}
 </style>
-<section class="band" id="data"><div class="wrap">
-  <h2>What the data says</h2>
-  <p class="lead">Six in ten messages belong to Operations, and most are instructions that need a person. But about a quarter could be fully or partly handled by the helper, for example sending a statement once the customer's identity is checked.</p>
-  <div class="charts">
-    <div class="card"><h3>What customers write about</h3><p class="small mute">270 messages by type</p><div class="bars" id="c-cat"></div></div>
-    <div class="card"><h3>Who should handle them</h3><p class="small mute">Messages by owner team</p><div class="bars" id="c-team"></div></div>
-    <div class="card"><h3>On time, by team</h3><p class="small mute">Share of finished requests answered within the promised time</p><div class="bars" id="c-sla"></div></div>
-    <div class="card"><h3>Colour code and follow-up rule</h3><p class="small mute">Every open request gets a colour and a reminder rhythm</p>
-      <div class="rules" id="c-rules"></div>
-      <p class="small mute" style="margin-top:14px">Deadlines: Urgent within 4 working hours, High 1 day, Normal 2 days, Low 3 days.</p></div>
+<main class="band"><div class="wrap">
+
+<section class="view" id="v-overview">
+  <h2>Where the time goes today, and what the agent takes over</h2>
+  <p class="lede2">Today almost every message lands with customer service or a relationship manager, who forwards it by hand. The agent reads each message the moment it arrives, sends it straight to the owning team, and checks documents and invoices before a person spends time on them.</p>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-top:0">What customers write about</h3><p class="small mute">270 queries by category</p><div class="bars" id="c-cat"></div></div>
+    <div class="panel"><h3 style="margin-top:0">On time, by owner team</h3><p class="small mute">Share of closed queries resolved within the SLA</p><div class="bars" id="c-sla"></div></div>
+    <div class="panel"><h3 style="margin-top:0">What the agent can take off people's desks</h3><p class="small mute">Customer queries by how far the agent can go on its own (from the taxonomy)</p><div class="bars" id="c-auto"></div>
+      <p class="small mute">"Needs a person" still gets faster: the agent sorts it, attaches what it found and starts the clock.</p></div>
+    <div class="panel"><h3 style="margin-top:0">Most common requests</h3><p class="small mute">Top 8 sub-types</p><div class="bars" id="c-sub"></div></div>
   </div>
-</div></section>
+  <h3 style="margin-top:28px">Before and after</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Step</th><th>Today</th><th>With the agent</th></tr></thead><tbody id="ba"></tbody></table></div>
+</section>
 
 <style>
-table{border-collapse:collapse;width:100%;font-size:15px}
-th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:8px;border-bottom:1px solid var(--line)}
-td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-.ex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:26px}
-@media(max-width:900px){.ex{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
+.scen{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 18px}
+.scen button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pipe{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;counter-reset:s}
+.stage{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;background:var(--bg);position:relative;transition:opacity .3s}
+.stage .who{margin-top:auto}
+.stage h4{margin:0;font:600 15px "Space Grotesk",Inter,sans-serif}
+.stage p{margin:0;font-size:13.5px}
+.stage.agent{border-color:var(--green);background:var(--mist)}
+.stage.human{border-color:var(--hum);background:var(--humbg)}
+.stage.skip{opacity:.45}
+.stage:not(:last-child)::after{content:"→";position:absolute;right:-10px;top:14px;font-weight:600;color:var(--mute);z-index:1}
+@media(max-width:1100px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.stage::after{display:none}}
+@media(max-width:520px){.pipe{grid-template-columns:minmax(0,1fr)}}
+.msg{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:12px;font-size:14.5px;margin:10px 0}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--mute);margin:14px 0 0}
 </style>
-<section class="band" id="examples" style="background:var(--soft)"><div class="wrap">
-  <h2>Two examples of what the helper finds</h2>
-  <p class="small mute">Sample cases, invented for testing.</p>
-  <div class="ex">
-    <div class="card" style="background:var(--bg)"><h3>A new customer's joining file</h3>
-      <p class="small">"Customer G", a trading company asking for supplier financing. 9 of 9 documents received. <span class="tag t-bad">Send back to customer</span></p>
-      <div class="scroll"><table class="stack"><thead><tr><th>Document</th><th>Form says</th><th>Document says</th><th>Result</th></tr></thead><tbody>
-        <tr><td>Trade licence</td><td>FZ-980803</td><td><b>FZ-980806</b></td><td><span class="tag t-bad">Wrong number</span></td></tr>
-        <tr><td>Passport</td><td>Valid</td><td><b>Expires 20 Nov 2025</b></td><td><span class="tag t-warn">Expiring soon</span></td></tr>
-        <tr><td>Emirates ID</td><td>Signatory's name and number</td><td>Same</td><td><span class="tag t-ok">OK</span></td></tr>
-      </tbody></table></div>
-      <p class="small mute">Harmless differences, like "L.L.C" instead of "LLC" in a company name, are not treated as mistakes, so the helper does not raise false alarms.</p></div>
-    <div class="card" style="background:var(--bg)"><h3>A request for money against an invoice</h3>
-      <p class="small">"Customer W" asks for an advance on a supplier's invoice. <span class="tag t-bad">Hold, ask the RM</span></p>
-      <div class="scroll"><table class="stack"><thead><tr><th>Check</th><th>Request says</th><th>Invoice says</th><th>Result</th></tr></thead><tbody>
-        <tr><td>Invoice number</td><td>INV-90371</td><td><b>INV-90372</b></td><td><span class="tag t-bad">Doesn't match</span></td></tr>
-        <tr><td>Invoice age</td><td>Under 90 days</td><td><b>110 days old</b></td><td><span class="tag t-warn">Too old</span></td></tr>
-        <tr><td>Amount</td><td>AED 65,625</td><td>AED 65,625</td><td><span class="tag t-ok">OK</span></td></tr>
-        <tr><td>Bank account</td><td>Approved supplier's</td><td>Same</td><td><span class="tag t-ok">OK</span></td></tr>
-      </tbody></table></div>
-      <p class="small mute">When everything passes, the helper also works out the payout: up to 90% of the invoice, minus a small discount for the days until the buyer pays.</p></div>
+<section class="view" id="v-how">
+  <h2>How the agent handles a message, a file or an invoice</h2>
+  <p class="lede2">Every item goes through the same seven steps. Pick a situation to see what the agent does at each step, and where a person takes over.</p>
+  <div class="scen" id="scen" role="group" aria-label="Scenarios"></div>
+  <div class="msg" id="scen-msg"></div>
+  <div class="pipe" id="pipe"></div>
+  <div class="key"><span><span class="chip Clear">Agent</span> done automatically</span><span><span class="chip Human">Person</span> a person decides</span><span style="opacity:.6"><span class="chip">Skipped</span> not needed</span></div>
+  <div class="grid2" style="margin-top:26px">
+    <div class="panel"><h3 style="margin-top:0">Colour code and follow-up rule</h3><div id="rules"></div>
+      <p class="small mute">Resolve within: Urgent 4 working hours, High 1 day, Normal 2 days, Low 3 days. If a deadline is missed, the ticket goes to the backup, then to the head of the team.</p></div>
+    <div class="panel"><h3 style="margin-top:0">What the agent will never do alone</h3>
+      <ul class="small" style="margin:6px 0;padding-left:18px;line-height:1.8"><li>Approve or release money</li><li>Change a bank account or payout details</li><li>Share balances or statements before the sender is verified</li><li>Accept or reject a new customer</li><li>Waive fees or settle a complaint</li></ul>
+      <p class="small mute">It prepares these for a person, with the evidence attached.</p></div>
   </div>
-</div></section>
-
-<section class="band" id="results"><div class="wrap">
-  <h2>Test results: 30 out of 30 planted mistakes caught, no false alarms</h2>
-  <p class="lead">We made 12 joining files and 16 money requests, and hid 30 mistakes in them on purpose: missing and expired documents, wrong ID numbers, a different signatory, duplicate invoices, the wrong bank account and more. We also added harmless differences that should not be flagged.</p>
-  <div class="figs">
-    <div><b>30/30</b><span>planted mistakes caught</span></div>
-    <div><b>0</b><span>false alarms</span></div>
-    <div><b>14</b><span>kinds of check on joining documents</span></div>
-    <div><b>14</b><span>kinds of check on money requests</span></div>
-  </div>
-  <p class="small mute" style="margin-top:20px">An honest note: this proves the checking rules work. The next test is how accurately the AI reads real, messy documents, and how well it sorts real messages. The working prototype includes a test that scores the AI on 20 messages from the dataset.</p>
-</div></section>
+</section>
 
 <style>
-dl.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 36px;margin-top:22px}
-dl.g div{padding:12px 0;border-bottom:1px solid var(--line)}dl.g dt{font-weight:600}dl.g dd{margin:2px 0 0;color:var(--mute);font-size:15px}
-@media(max-width:760px){dl.g{grid-template-columns:minmax(0,1fr)}}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.filters select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}td b{white-space:nowrap}
+tr.row{cursor:pointer}tr.row:hover{background:var(--soft)}tr.sel{background:var(--mist)}
+.kv{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:5px 12px;font-size:14.5px;margin:12px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
 </style>
-<section class="band" id="words" style="background:var(--soft)"><div class="wrap">
-  <h2>Glossary: the words on this page</h2>
-  <dl class="g">
-    <div><dt>Working capital gap</dt><dd>The time between selling goods and getting paid. CredibleX fills it with cash.</dd></div>
-    <div><dt>Drawdown</dt><dd>Taking money out of an approved credit line, usually against one invoice.</dd></div>
-    <div><dt>Due diligence</dt><dd>Checking a new customer is who they say they are, with valid documents, before lending.</dd></div>
-    <div><dt>Discrepancy</dt><dd>A difference between two things that should match, like the form and the document.</dd></div>
-    <div><dt>SLA</dt><dd>Service level agreement: the promised time to answer or finish a request.</dd></div>
-    <div><dt>Advance rate</dt><dd>The share of an invoice CredibleX pays upfront, for example 90%.</dd></div>
-    <div><dt>Tenor</dt><dd>How long the money is lent for, until the buyer pays.</dd></div>
-    <div><dt>RM</dt><dd>Relationship manager: the customer's main contact at CredibleX.</dd></div>
-    <div><dt>IBAN</dt><dd>The bank account number used for transfers. In the UAE it starts with "AE".</dd></div>
-    <div><dt>TRN</dt><dd>Tax registration number for VAT: 15 digits in the UAE.</dd></div>
-  </dl>
-</div></section>
+<section class="view" id="v-inbox">
+  <div class="split">
+    <div>
+      <h2>Agent inbox: 16 sample messages, already sorted</h2>
+      <p class="lede2">Each message is read, given a priority colour, sent to one owner and one Slack channel, and given a deadline and a follow-up rhythm. Click a message to see what the agent did.</p>
+      <div class="filters"><select id="f-team" aria-label="Team"></select><select id="f-pri" aria-label="Priority"><option value="">All priorities</option><option>Urgent</option><option>High</option><option>Normal</option><option>Low</option></select></div>
+      <div class="scroll"><table class="stack"><thead><tr><th></th><th>Message</th><th>From</th><th>What it is</th><th>Goes to</th><th>Follow-up</th></tr></thead><tbody id="i-body"></tbody></table></div>
+    </div>
+    <aside class="panel detail" id="i-detail" aria-live="polite"></aside>
+  </div>
+</section>
 
-<footer class="band" style="padding-block:28px"><div class="wrap small mute">
-  <p>SP Jain School of Global Management × CredibleX student project · Customer Service AI Agent for CX. All data is synthetic and invented for coursework. This page shows summary figures only.</p>
-</div></footer>
+<section class="view" id="v-onboarding">
+  <div class="split">
+    <div>
+      <h2>Onboarding checks: documents against the application</h2>
+      <p class="lede2">For each new customer, the agent ticks off the checklist for the product, then compares every name, number and date on the documents with the application form. <b>Fail</b> goes back to the customer through the RM. <b>Review</b> stays with Operations. <b>Clear</b> goes to Credit. These checks run live in your browser.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>File</th><th>Customer</th><th>Product</th><th class="num">Docs</th><th>Result</th></tr></thead><tbody id="o-body"></tbody></table></div>
+    </div>
+    <aside class="panel detail" id="o-detail" aria-live="polite"></aside>
+  </div>
+</section>
 
+<section class="view" id="v-drawdowns">
+  <div class="split">
+    <div>
+      <h2>Invoice checks before money goes out</h2>
+      <p class="lede2">When a customer asks for money against an invoice, the agent checks the sender, the buyer or supplier, the invoice number and amount, VAT, duplicates, the 90% advance rate, the 120-day tenor, limits and the payout account. It then works out the payout. Clean requests go to Credit Admin to authorise; problems go to the RM.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Request</th><th>Customer</th><th>Buyer / supplier</th><th class="num">Requested</th><th>Result</th></tr></thead><tbody id="d-body"></tbody></table></div>
+    </div>
+    <aside class="panel detail" id="d-detail" aria-live="polite"></aside>
+  </div>
+</section>
+
+<style>
+.teams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:1000px){.teams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.teams{grid-template-columns:minmax(0,1fr)}}
+.team{border-top:3px solid var(--ink);padding-top:12px}
+.team ul{margin:6px 0;padding-left:18px;font-size:14px}.team li{margin:3px 0}
+.stat{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--mute);margin:6px 0}.stat b{color:var(--ink);font-size:16px}
+</style>
+<section class="view" id="v-teams">
+  <h2>Team boards: what lands on each desk</h2>
+  <p class="lede2">Each department gets only its own work, in its own channel, already checked. The figures are from the dataset; the items are from the sample inbox.</p>
+  <div class="teams" id="teams"></div>
+</section>
+
+</div></main>
+<footer class="band" style="border-top:1px solid var(--line)"><div class="wrap small mute">SP Jain School of Global Management × CredibleX student project · Customer Service AI Agent for CX · Synthetic data only. <a href="explainer.html">Read the plain-language explainer</a>.</div></footer>
+
+<script src="engine.js"></script>
 <script>
 {
-const D = {
-  cat: [['Instructions (do something)',113],['Information requests',97],['Complaints',24],['New business enquiries',20],['Spam / not customers',16]],
-  team: [['Operations',158],['Collections',27],['Finance',25],['Business development',20],['Credit',17],['Filtered out',16],['Technology',7]],
-  sla: [['Collections',56],['Operations',55],['Technology',33],['Business development',24],['Finance',19],['Credit',0]],
-  rules: [['var(--urg)','Urgent','Check every 2 hours'],['var(--high)','High','Check every day'],['var(--norm)','Normal (medium)','Check every other day'],['var(--low)','Low','Check every week']]
-};
-const bars = (rows, max, color, unit) => rows.map(([l, v]) => `<div class="r"><span>${l}</span><span class="t"><i style="width:${(v/max*100).toFixed(1)}%;background:${color}"></i></span><span class="num">${v}${unit}</span></div>`).join('');
-document.getElementById('c-cat').innerHTML = bars(D.cat, 113, 'var(--ink)', '');
-document.getElementById('c-team').innerHTML = bars(D.team, 158, 'var(--ink)', '');
-document.getElementById('c-sla').innerHTML = bars(D.sla, 100, 'var(--green)', '%');
-document.getElementById('c-rules').innerHTML = D.rules.map(([c, n, t]) => `<div><i class="dot" style="background:${c}"></i><b style="min-width:9em">${n}</b><span class="mute">${t}</span></div>`).join('');
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PRI = {Urgent:'var(--urg)',High:'var(--high)',Normal:'var(--norm)',Low:'var(--low)'};
+const CAD = {Urgent:'Every 2 hours',High:'Every day',Normal:'Every other day',Low:'Weekly'};
+const stCls = s => /Clear|Ready/.test(s) ? 'Clear' : /review/i.test(s) ? 'Review' : 'Fail';
+const bars = (rows, max, color, unit='') => rows.map(([l, v, c]) => `<div class="r"><span>${esc(l)}</span><span class="t"><i style="width:${(v/max*100).toFixed(1)}%;background:${c||color}"></i></span><span class="num">${esc(v)}${unit}</span></div>`).join('');
+let D, iSel, oSel, dSel;
+
+fetch('data/demo.json').then(r => r.json()).then(d => { D = d; init(); }).catch(() => { $('#headline').textContent = 'The dashboard data could not be loaded. Refresh the page to try again.'; });
+
+function init() {
+  const A = D.agg, pct = Math.round(A.met / A.closed * 100);
+  D.cases.forEach(k => k.r = ENGINE.checkOnboarding(k, D.asof));
+  D.drawdowns.forEach(x => { x.fac = D.facilities.find(f => f.customer_id === x.customer_id); x.r = ENGINE.checkDrawdown(x, x.fac, D.ledger); });
+  let tp = 0, tot = 0, fp = 0;
+  D.cases.forEach(k => { const g = k.r.issues.map(i => i.rule+':'+i.doc), w = k.truth.map(t => t.rule+':'+t.doc); tot += w.length; tp += w.filter(x => g.includes(x)).length; fp += g.filter(x => !w.includes(x)).length; });
+  D.drawdowns.forEach(x => { const g = x.r.issues.map(i => i.rule); tot += x.truth.length; tp += x.truth.filter(t => g.includes(t)).length; fp += g.filter(t => !x.truth.includes(t)).length; });
+  $('#headline').textContent = `Only ${pct}% of queries were resolved on time. The agent routes every message in seconds and checks every file before a person touches it.`;
+  $('#lede').textContent = `Today ${A.open} open queries are past their deadline and ${A.noreply} customers never got a first reply. On ${D.cases.length} sample onboarding files and ${D.drawdowns.length} sample invoice requests, the agent's checks caught ${tp} of ${tot} planted mistakes with ${fp} false alarms.`;
+  $('#figs').innerHTML = [[pct+'%', `resolved on time (${A.met} of ${A.closed})`], [A.open, 'open queries past deadline'], [A.noreply, 'customers with no first reply'],
+    [Math.round(A.median_frm/60*10)/10+' h', 'typical wait for a first reply'], [`${tp}/${tot}`, 'planted mistakes caught by the agent']]
+    .map(([b,s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  overview(); how(); inbox(); onboarding(); drawdowns(); teams();
+  route(); addEventListener('hashchange', route);
+}
+function route() {
+  const ok = ['overview','how','inbox','onboarding','drawdowns','teams'], v = ok.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-'+v));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  $('#hero').hidden = v !== 'overview'; scrollTo(0, 0);
+}
+
+/* ---------- overview ---------- */
+function overview() {
+  const A = D.agg, nice = {Instruction:'Instructions (do something)',Information:'Information requests',Complaint:'Complaints','New lead':'New business enquiries',Other:'Spam / not customers'};
+  $('#c-cat').innerHTML = bars(A.cat.map(([k,v]) => [nice[k]||k, v]), A.cat[0][1], 'var(--ink)');
+  $('#c-sla').innerHTML = bars(A.teams.slice().sort((a,b) => b.sla-a.sla).map(t => [t.t, t.sla]), 100, 'var(--green)', '%');
+  const au = A.auto, n = au.yes+au.partly+au.no;
+  $('#c-auto').innerHTML = bars([['Agent can close it', au.yes, 'var(--green)'], ['Agent starts, person finishes', au.partly, '#7fd3ab'], ['Needs a person', au.no, 'var(--low)']], n, '');
+  $('#c-sub').innerHTML = bars(A.sub.map(([k,v]) => [k.replace(/ \(.*\)/,''), v]), A.sub[0][1], 'var(--ink)');
+  $('#ba').innerHTML = [
+    ['Message arrives','Lands in one shared inbox or with an RM','Read within seconds; spam and job mail filtered out'],
+    ['Who is it?','Checked by hand, sometimes skipped','Sender matched to the registered email; unknown senders flagged before any account detail is shared'],
+    ['What do they want?','Read and forwarded, often more than once','Sorted into one of 32 request types; a second request in the same message becomes its own ticket'],
+    ['Documents and invoices','Read page by page and compared by eye','Checklist ticked and every field compared; exact differences listed'],
+    ['Who owns it?','Customer service or the RM forwards it','Sent to one owner, one Slack channel, with a backup and an escalation contact'],
+    ['Deadlines','Not tracked per ticket','Colour, deadline and follow-up rhythm set; missed deadlines escalate automatically'],
+    ['Reply','Written from scratch','Drafted for the person to send; simple, safe requests closed by the agent']]
+    .map(r => `<tr><td><b>${esc(r[0])}</b></td><td class="mute">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+}
+
+/* ---------- how it works ---------- */
+const STAGES = ['Receive','Identify','Understand','Check','Route','Track','Resolve'];
+const SCEN = [
+  {n:'Angry follow-up', msg:'"Third reminder about the delayed payout for invoice INV-20418. Our supplier is threatening to stop deliveries. Please revert TODAY." – Sample A Industries FZE',
+   s:[['a','Email arrives in the shared inbox.'],['a','Sender matches the registered email of Sample A.'],['a','Complaint › Delay in disbursement. Negative tone, third reminder → Urgent (red).'],['a','Looks up the payout: approved, payment file not yet released.'],['a','#complaints → Operations Lead; backup Head of Operations.'],['a','Deadline 4 working hours; reminder every 2 hours; escalates to the CEO if missed.'],['h','Operations Lead releases the payment and sends the reply the agent drafted.']]},
+  {n:'Invoice with a mistake', msg:'"Please finance invoice INV-90371 for AED 65,625 from our supplier." – Sample B Trading FZ-LLC, invoice attached',
+   s:[['a','Email with invoice PDF arrives.'],['a','Registered sender; approved customer with a payables facility.'],['a','Instruction › Supplier payment request → High (orange).'],['a','Reads the invoice and runs 14 checks: invoice number on the PDF is INV-90372 and the invoice is 110 days old.'],['a','#ops-disbursements → Operations Specialist, copy to the RM.'],['a','Deadline 1 working day; daily reminder.'],['h','RM asks the customer for the right invoice. Nothing is paid until it passes.']]},
+  {n:'New customer documents', msg:'"Please find our trade licence, MOA, Emirates ID, passport, VAT certificate, bank statements and board resolution." – Sample G Foods LLC',
+   s:[['a','Email with 9 attachments arrives.'],['a','Matched to the onboarding application for Sample G.'],['a','Onboarding file for Payables Financing → Normal (yellow).'],['a','Checklist 9 of 9 received. Licence number differs from the form; passport expires in 50 days.'],['a','#ops-servicing → Operations Specialist; RM informed.'],['a','Deadline 2 working days; reminder every other day.'],['h','RM asks the customer for the corrected licence; once clear, the file goes to Credit.']]},
+  {n:'Statement request', msg:'"Can you please share our statement of account for September?" – Sample D Logistics FZCO',
+   s:[['a','Email arrives.'],['a','Registered sender verified, so account information can be shared.'],['a','Information › Statement of account → Normal.'],['a','Generates the September statement.'],['a','#ops-servicing, for one-click approval.'],['a','Deadline 2 working days, usually done in minutes.'],['a','Sends the statement and closes the ticket. Logged for audit.']]},
+  {n:'Bank change from unknown email', msg:'"Kindly update our bank account to the new IBAN below for all future payouts. Urgent." – from accounts.samplec@gmail.com',
+   s:[['a','Email arrives.'],['a','Not a registered email. Flagged as possible fraud.'],['a','Instruction › Bank account update → High.'],['a','No change made. Compares the new IBAN with the one on file: different.'],['a','#finance-requests → Finance Executive, marked fraud risk.'],['a','Deadline 1 working day; daily reminder.'],['h','Finance calls the registered contact to confirm before anything changes.']]},
+  {n:'Spam', msg:'"Special offer on digital ads for financial companies this week only."',
+   s:[['a','Email arrives.'],['a','Not a customer, not a lead.'],['a','Other › Vendor marketing → Low.'],['s','Nothing to check.'],['a','Filtered. No channel, no person.'],['s','No deadline needed.'],['a','Archived. Takes nobody\'s time.']]}
+];
+function how() {
+  $('#scen').innerHTML = SCEN.map((s,i) => `<button data-i="${i}" aria-pressed="${i===0}">${esc(s.n)}</button>`).join('');
+  $('#scen').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#scen button').forEach(x => x.setAttribute('aria-pressed', x === b)); showScen(+b.dataset.i); };
+  showScen(0);
+  $('#rules').innerHTML = [['Urgent','Check every 2 hours'],['High','Check every day'],['Normal','Check every other day'],['Low','Check every week']]
+    .map(([p,t]) => `<div style="display:flex;gap:10px;align-items:center;margin:8px 0"><i class="dot" style="background:${PRI[p]}"></i><b style="min-width:6em">${p}</b><span class="mute">${t}</span></div>`).join('');
+}
+function showScen(i) {
+  const s = SCEN[i]; $('#scen-msg').textContent = s.msg;
+  const W = {a:['agent','Clear','Agent'], h:['human','Human','Person'], s:['skip','','Skipped']};
+  $('#pipe').innerHTML = s.s.map(([w,t],k) => `<div class="stage ${W[w][0]}"><h4>${STAGES[k]}</h4><p>${esc(t)}</p><span class="who"><span class="chip ${W[w][1]}">${W[w][2]}</span></span></div>`).join('');
+}
+
+/* ---------- inbox ---------- */
+function inbox() {
+  const teams = [...new Set(D.inbox.map(m => m.team))];
+  $('#f-team').innerHTML = '<option value="">All teams</option>' + teams.map(t => `<option>${esc(t)}</option>`).join('');
+  ['#f-team','#f-pri'].forEach(s => $(s).onchange = renderI);
+  renderI();
+}
+function renderI() {
+  const t = $('#f-team').value, p = $('#f-pri').value, o = {Urgent:0,High:1,Normal:2,Low:3};
+  const rows = D.inbox.filter(m => (!t || m.team === t) && (!p || m.pri === p)).sort((a,b) => o[a.pri]-o[b.pri]);
+  $('#i-body').innerHTML = rows.map(m => `<tr class="row${m.id===iSel?' sel':''}" data-id="${m.id}" tabindex="0"><td><i class="dot" style="background:${PRI[m.pri]}" title="${m.pri}"></i></td>
+    <td><b>${esc(m.subj)}</b><div class="small mute">${esc(m.id)} · ${esc(m.ch)}</div></td><td class="small">${esc(m.cust)}${m.reg?'':' <span class="chip Fail">unverified</span>'}</td>
+    <td class="small">${esc(m.sub)}${m.second?' <span class="chip Review">+1 request</span>':''}</td><td class="small">${esc(m.owner)}<div class="mute">${esc(m.slack)}</div></td><td class="small">${esc(m.cad)}</td></tr>`).join('');
+  bind('#i-body', id => { iSel = id; renderI(); }); if (!iSel && rows[0]) { iSel = rows[0].id; renderI(); return; }
+  const m = D.inbox.find(x => x.id === iSel); if (!m) return;
+  $('#i-detail').innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><i class="dot" style="background:${PRI[m.pri]}"></i><h2 style="margin:0">${esc(m.subj)}</h2></div>
+    <p class="small mute" style="margin:6px 0 0">${esc(m.id)} · ${esc(m.ch)} from ${esc(m.frm)}</p><div class="msg">${esc(m.text)}</div>
+    <h3>What the agent did</h3><p style="margin:0">${esc(m.action)}</p>
+    <dl class="kv"><dt>Customer</dt><dd>${esc(m.cust)} ${m.reg?'<span class="chip Clear">registered sender</span>':'<span class="chip Fail">not a registered sender</span>'}</dd>
+    <dt>Request type</dt><dd>${esc(m.cat)} › ${esc(m.sub)}</dd><dt>Priority</dt><dd>${esc(m.pri)} · ${esc(m.sent)} tone</dd>
+    <dt>Owner</dt><dd>${esc(m.team)} · ${esc(m.owner)}</dd><dt>Channel</dt><dd>${esc(m.slack)}</dd><dt>Backup / escalation</dt><dd>${esc(m.backup)} → ${esc(m.esc)}</dd>
+    <dt>Deadline</dt><dd>${m.team.startsWith('None')?'None (filtered)':'Resolve within '+m.sla+' working hours'}</dd><dt>Follow-up</dt><dd>${esc(m.cad)}</dd><dt>Can the agent close it?</dt><dd>${esc(m.auto)}</dd>
+    ${m.second?`<dt>Second request</dt><dd>${esc(m.second.sub)} → ${esc(m.second.owner)}, ${esc(m.second.slack)}</dd>`:''}</dl>`;
+}
+function bind(sel, fn) { document.querySelectorAll(sel+' tr.row').forEach(tr => { tr.onclick = () => fn(tr.dataset.id); tr.onkeydown = e => { if (e.key === 'Enter') fn(tr.dataset.id); }; }); }
+
+/* ---------- checks ---------- */
+function issues(list) {
+  if (!list.length) return '<p><span class="chip Clear">No problems found</span></p>';
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Result</th><th>Where</th><th>Should be</th><th>Found</th><th>In plain words</th></tr></thead><tbody>${list.map(i => `<tr>
+    <td><span class="chip ${i.severity}">${esc(i.severity)}</span></td><td>${esc(ENGINE.DOC_LABEL[i.doc]||i.doc)}<div class="small mute">${esc(i.field)}</div></td>
+    <td class="small">${esc(i.captured)}</td><td class="small"><b style="white-space:normal">${esc(i.found)}</b></td><td class="small">${esc(i.msg)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function onboarding() {
+  const render = () => {
+    $('#o-body').innerHTML = D.cases.map(k => `<tr class="row${k.id===oSel?' sel':''}" data-id="${k.id}" tabindex="0"><td><b>${esc(k.id)}</b></td><td>${esc(k.captured.company_name)}</td>
+      <td class="small">${esc(k.product)}</td><td class="num">${k.docs.length}/${k.checklist.length}</td><td><span class="chip ${stCls(k.r.status)}">${esc(k.r.status)}</span></td></tr>`).join('');
+    bind('#o-body', id => { oSel = id; render(); });
+    const k = D.cases.find(x => x.id === oSel), have = new Set(k.docs.map(d => d.type)), fail = new Set(k.r.issues.filter(i => i.severity==='Fail').map(i => i.doc)), any = new Set(k.r.issues.map(i => i.doc));
+    $('#o-detail').innerHTML = `<h2>${esc(k.captured.company_name)}</h2><p class="small mute" style="margin:4px 0 10px">${esc(k.id)} · ${esc(k.product)} · ${esc(k.captured.emirate)}</p><span class="chip ${stCls(k.r.status)}">${esc(k.r.status)}</span>
+      <h3>Checklist</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${k.checklist.map(c => { const s = !have.has(c.type)||fail.has(c.type) ? 'Fail' : any.has(c.type) ? 'Review' : 'Clear';
+        return `<span class="chip ${s}">${!have.has(c.type)?'✗ Missing:':s==='Clear'?'✓':'!'} ${esc(c.label)}</span>`; }).join('')}</div>
+      <h3>What the agent found</h3>${issues(k.r.issues)}
+      <h3>Next step</h3><p class="small" style="margin:0">${k.r.status.startsWith('Clear')?'File goes to the Credit department to assess the limit.':k.r.status.startsWith('Needs')?'An Operations specialist checks the flagged items, then sends the file to Credit.':'The RM asks the customer to fix the items above. The agent re-checks when new documents arrive.'}</p>`;
+  };
+  oSel = D.cases.find(k => k.r.issues.length > 1).id; render();
+}
+function drawdowns() {
+  const render = () => {
+    $('#d-body').innerHTML = D.drawdowns.map(x => `<tr class="row${x.id===dSel?' sel':''}" data-id="${x.id}" tabindex="0"><td><b>${esc(x.id)}</b><div class="small mute">${x.product.split(' ')[0]}</div></td>
+      <td>${esc(x.fac.name)}</td><td class="small">${esc(x.counterparty)}</td><td class="num">${esc(ENGINE.fmt(x.requested_amount))}</td><td><span class="chip ${stCls(x.r.status)}">${esc(x.r.status)}</span></td></tr>`).join('');
+    bind('#d-body', id => { dSel = id; render(); });
+    const x = D.drawdowns.find(y => y.id === dSel), i = x.invoice, f = x.r.funding, pay = x.product === 'Payables Financing';
+    const rows = [['Invoice no', x.invoice_no, i.invoice_no], ['Amount', ENGINE.fmt(x.invoice_amount), ENGINE.fmt(i.total)+' '+i.currency], ['Invoice date', x.invoice_date, i.invoice_date], ['Due date', x.due_date, i.due_date],
+      ['Seller → buyer', pay ? x.counterparty+' → '+x.fac.name : x.fac.name+' → '+x.counterparty, i.seller+' → '+i.buyer]];
+    $('#d-detail').innerHTML = `<h2>${esc(x.id)}</h2><p class="small mute" style="margin:4px 0 10px">${esc(x.fac.name)} · ${esc(x.product)} · sent from ${esc(x.from_email)}</p><span class="chip ${stCls(x.r.status)}">${esc(x.r.status)}</span>
+      <h3>Request compared with the invoice</h3><div class="scroll"><table><thead><tr><th></th><th>Request</th><th>Invoice</th></tr></thead><tbody>${rows.map(r => `<tr><td class="small mute">${esc(r[0])}</td><td class="small">${esc(r[1])}</td><td class="small">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>
+      <h3>What the agent found</h3>${issues(x.r.issues)}
+      <h3>Payout if approved</h3><dl class="kv small"><dt>Max advance (90%)</dt><dd>${esc(ENGINE.fmt(f.maxAdv))}</dd><dt>Discount</dt><dd>${esc(ENGINE.fmt(f.fee))} (${x.fac.discount_pct_30d}% per 30 days × ${f.tenor} days)</dd><dt>Customer receives</dt><dd><b>${esc(ENGINE.fmt(f.net))}</b></dd></dl>`;
+  };
+  dSel = D.drawdowns.find(x => x.r.issues.length > 1).id; render();
+}
+
+/* ---------- team boards ---------- */
+function teams() {
+  const T = Object.fromEntries(D.agg.teams.map(t => [t.t, t]));
+  const B = [
+    ['Operations', 'Operations', ['Onboarding files with the checklist already ticked','Drawdown and supplier payment requests, already checked','Statements, receipts and status questions (many closed by the agent)'], '#ops-disbursements, #ops-servicing', 'Operations Lead → Head of Operations'],
+    ['Credit and Credit Admin', 'Credit', ['Clean onboarding files to assess and set the limit','Clean drawdowns to authorise','Buyer / supplier additions and tenor extensions'], '#credit-requests', 'Credit Manager → Chief Risk Officer'],
+    ['Relationship managers', null, ['Discrepancies to take back to the customer, with exact differences','Copies of complaints from their customers','Customer replies drafted by the agent'], 'Direct notification', 'Head of Operations'],
+    ['Collections', 'Collections', ['Late payment charge disputes with payment and due dates attached','Direct debit and cheque requests','Outstanding balance questions after identity check'], '#collections', 'Collections Lead → Head of Operations'],
+    ['Finance', 'Finance', ['Bank account changes (fraud-checked first)','Fee disputes and audit letters','FX and payout currency instructions'], '#finance-requests', 'Finance Manager → Head of Finance'],
+    ['Technology and BD', 'Technology', ['Portal problems after first-line help','New business enquiries, already qualified (BD)','Spam and job mail never reach anyone'], '#tech-support, #new-leads', 'Tech Lead / BD Lead']];
+  $('#teams').innerHTML = B.map(([n, key, items, ch, esc2]) => { const t = T[key], its = D.inbox.filter(m => key ? m.team === key || (key==='Technology' && m.team==='Business Development') : m.cust.startsWith('Sample') && m.pri !== 'Low');
+    return `<div class="team"><h3 style="margin:0 0 4px">${esc(n)}</h3>${t?`<div class="stat"><span><b>${t.n}</b> queries</span><span><b>${t.sla}%</b> on time today</span><span><b>${t.open}</b> open</span></div>`:'<div class="stat"><span>Copied in, never the bottleneck</span></div>'}
+      <ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="small mute" style="margin:6px 0">Channel: ${esc(ch)} · Escalation: ${esc(esc2)}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${its.slice(0,4).map(m => `<a href="#inbox" class="chip" data-id="${m.id}" style="text-decoration:none;color:inherit"><i class="dot" style="background:${PRI[m.pri]}"></i>${esc(m.subj)}</a>`).join('')}</div></div>`; }).join('');
+  $('#teams').onclick = e => { const a = e.target.closest('a[data-id]'); if (a) { iSel = a.dataset.id; $('#f-team').value = ''; $('#f-pri').value = ''; renderI(); } };
+}
+new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while (p = p.previousElementSibling) i += p.colSpan; c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''; } }).observe(document.body, {childList:true, subtree:true});
 }
 </script>
 </body>

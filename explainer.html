@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CredibleX AI Ops Helper</title>
+<meta name="description" content="A plain-language look at an AI helper for CredibleX's operations team: sorting customer messages and checking documents and invoices.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly explainer a manager, a classmate or a customer can read in five minutes.
+   IDEA: a clear wall chart in an operations room: one story, read top to bottom.
+   PICTURE: the live "message sorting board" up top: messages flowing into team lanes with colour dots.
+   COLOUR and TYPE: white, ink #0b0b10, signal green #00a862 as the band behind the main figure; priority dots red/orange/yellow/grey. Space Grotesk + Inter.
+   LAYOUT: full-width headline, the board, then numbered-free sections with short headings that state their point. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f0d);--ink:light-dark(#0b0b10,#eef2ef);--mute:light-dark(#585d64,#a0a9a3);--line:light-dark(#e4e7e9,#233029);--soft:light-dark(#f4f7f5,#131a16);--green:#00a862;--mist:light-dark(#eafaf2,#0f2a1d);--urg:#d92d20;--high:#ef6820;--norm:#d6a000;--low:#98a2b3;--bad:light-dark(#b42318,#ff8a80);--badbg:light-dark(#fef3f2,#2c1513);--warn:light-dark(#a15c07,#f5c26b);--warnbg:light-dark(#fffaeb,#2a2210);--ok:light-dark(#05603a,#6ee7b7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(26px,3.2vw,36px);max-width:26ch}h3{font-size:19px;margin:0 0 6px}
+p{margin:10px 0;max-width:68ch}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+.lead{font-size:19px;color:var(--mute)}.mute{color:var(--mute)}.small{font-size:14px}
+.scroll{overflow-x:auto}a{color:inherit}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;white-space:nowrap;font-weight:500}
+.t-bad{background:var(--badbg);color:var(--bad)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-ok{background:var(--mist);color:var(--ok)}
+html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(5vw,16px)}
+.nav .wrap{display:flex;gap:6px;align-items:center;overflow-x:auto;min-height:56px}
+.nav b{font-family:"Space Grotesk",Inter,sans-serif;margin-right:14px;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.nav b i{width:13px;height:13px;border-radius:3px;background:var(--green)}
+.nav a{flex:none;text-decoration:none;font-size:14px;color:var(--mute);padding:8px 10px;border-radius:8px}
+.nav a:hover,.nav a:focus-visible{color:var(--ink);background:var(--soft);outline:none}
+@media(max-width:900px){.nav{position:static}}
+</style>
+<nav class="nav" aria-label="Sections"><div class="wrap">
+  <b><i></i>CredibleX AI Ops Helper</b>
+  <a href="#problem">The problem</a><a href="#business">How CredibleX works</a><a href="#helper">What the helper does</a>
+  <a href="#data">What the data says</a><a href="#examples">Examples</a><a href="#results">Test results</a><a href="#words">Glossary</a>
+</div></nav>
+
+<style>
+.hero h1{font-size:clamp(34px,5.4vw,60px);max-width:18ch}
+.board{margin-top:30px;border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--soft)}
+.lanes{display:grid;grid-template-columns:minmax(0,1.1fr) 60px minmax(0,1.6fr);gap:12px;align-items:center}
+.inbox{display:grid;gap:8px}
+.mail{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.mail span{color:var(--mute);display:block;font-size:13px}
+.arrow{font:600 34px "Space Grotesk",sans-serif;text-align:center;color:var(--green)}
+.teams{display:grid;gap:8px}
+.lane{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--green);border-radius:0;padding:9px 12px;font-size:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lane small{color:var(--mute)}
+@media(max-width:700px){.lanes{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg)}}
+</style>
+<header class="band hero" id="top"><div class="wrap">
+  <h1>An AI helper that sorts CredibleX's messages and checks its paperwork</h1>
+  <p class="lead">CredibleX lends money to UAE businesses against their invoices. Every day, customer messages, documents and invoices arrive in one shared inbox. This project shows how an AI helper could read them, spot what is wrong, and hand each one to the right team, with a clock on it.</p>
+  <div class="board" aria-label="Illustration: messages sorted into team lanes">
+    <div class="lanes">
+      <div class="inbox">
+        <div class="mail"><i class="dot" style="background:var(--urg);margin-top:5px"></i><div>"Third reminder, still no reply!"<span>Complaint · Urgent</span></div></div>
+        <div class="mail"><i class="dot" style="background:var(--high);margin-top:5px"></i><div>"Please release funds for invoice 4471"<span>Drawdown request · High</span></div></div>
+        <div class="mail"><i class="dot" style="background:var(--norm);margin-top:5px"></i><div>"Can you send our September statement?"<span>Statement request · Normal</span></div></div>
+        <div class="mail"><i class="dot" style="background:var(--low);margin-top:5px"></i><div>"Grow your sales with our ads!"<span>Spam · filtered out</span></div></div>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="teams">
+        <div class="lane"><b>Complaints desk</b><small>#complaints · follow up every 2 hours</small></div>
+        <div class="lane"><b>Operations – disbursements</b><small>#ops-disbursements · follow up daily</small></div>
+        <div class="lane"><b>Operations – servicing</b><small>#ops-servicing · every other day</small></div>
+        <div class="lane" style="border-left-color:var(--low)"><b>Filtered</b><small>no person needed</small></div>
+      </div>
+    </div>
+  </div>
+  <p class="small mute">All companies, people, amounts and documents on this page are invented for a student project (SP Jain × CredibleX). No real customer data is shown.</p>
+</div></header>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:24px}
+.figs div{padding:14px 16px 6px 0}
+.figs b{display:block;font:600 clamp(34px,4.6vw,54px)/1 "Space Grotesk",Inter,sans-serif}
+.figs span{font-size:15px;color:var(--mute)}
+.green{background:var(--green);color:#03140c}
+.green .figs{border-color:#03140c}.green .figs span,.green .lead{color:#0b3a24}
+@media(max-width:760px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band green" id="problem"><div class="wrap">
+  <h2>The problem: too many messages wait too long</h2>
+  <p class="lead">We studied 270 customer messages (April–September 2025). Most of them landed with the same customer service team or relationship manager, and then had to be passed on by hand.</p>
+  <div class="figs">
+    <div><b>45%</b><span>of finished requests were answered within the promised time</span></div>
+    <div><b>42</b><span>requests still open, all of them past their deadline</span></div>
+    <div><b>15</b><span>customer messages never got a first reply</span></div>
+    <div><b>1.6 h</b><span>typical wait for a first reply (median)</span></div>
+  </div>
+</div></section>
+
+<style>
+.journey{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:26px}
+.step{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.step .who{font-size:13px;color:var(--mute);margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.step.hl{border:2px solid var(--green);background:var(--mist)}
+.step .pill{align-self:flex-start;font-size:12px;font-weight:600;background:var(--green);color:#03140c;border-radius:99px;padding:1px 8px}
+@media(max-width:1000px){.journey{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.journey{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="business"><div class="wrap">
+  <h2>How CredibleX works, in five steps</h2>
+  <p class="lead">A business sells goods but waits 60–90 days to be paid. CredibleX pays most of the invoice now, keeps a small discount, and collects the full amount from the buyer later. That fills the "working capital gap".</p>
+  <div class="journey">
+    <div class="step hl"><span class="pill">AI helps here</span><h3>Join</h3><p class="small" style="margin:0">The business sends its licence, IDs, bank statements and more. Someone must check every document is there and matches the form.</p><div class="who">Operations team</div></div>
+    <div class="step"><h3>Get approved</h3><p class="small" style="margin:0">Credit looks at the finances and decides how much the business can borrow.</p><div class="who">Credit department · Credit admin</div></div>
+    <div class="step hl"><span class="pill">AI helps here</span><h3>Ask for money</h3><p class="small" style="margin:0">The business uploads an invoice and asks for an advance. Someone must check the invoice is real, correct and not already financed.</p><div class="who">Operations · Relationship managers</div></div>
+    <div class="step hl"><span class="pill">AI helps here</span><h3>Ask questions</h3><p class="small" style="margin:0">Balances, statements, missing documents, portal problems, closing a loan. These messages need to reach the right person fast.</p><div class="who">Customer relationship · Tech</div></div>
+    <div class="step"><h3>Collect</h3><p class="small" style="margin:0">CredibleX collects from the buyer, often across many invoices, and chases late payers.</p><div class="who">Collections · Relationship managers</div></div>
+  </div>
+</div></section>
+
+<style>
+.jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
+.job{border-top:3px solid var(--ink);padding-top:14px}
+.job ul{padding-left:18px;margin:8px 0}.job li{margin:4px 0;font-size:15px}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;font-size:14px}
+.ba div{background:var(--soft);border-radius:10px;padding:10px}.ba b{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:30px;font-size:15px}
+.flow span{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.flow .ai{background:var(--mist);border-color:var(--green)}.flow i{font-style:normal;color:var(--mute)}
+@media(max-width:900px){.jobs{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="helper" style="background:var(--soft)"><div class="wrap">
+  <h2>The helper does three jobs</h2>
+  <p class="lead">It never approves money or rejects a customer by itself. It reads, checks and routes. A person always makes the final decision.</p>
+  <div class="jobs">
+    <div class="job"><h3>Sorts every message</h3>
+      <ul><li>Works out what the customer wants (32 types, e.g. "drawdown request", "statement request", "complaint")</li><li>Sets the priority and colour</li><li>Sends it to one owner and one Slack channel, with a backup and a boss to escalate to</li><li>Spots a second request hidden in the same email</li></ul>
+      <div class="ba"><div><b>Before</b>Everything goes to customer service, then gets forwarded</div><div><b>After</b>Lands with the right team in seconds</div></div></div>
+    <div class="job"><h3>Checks joining documents</h3>
+      <ul><li>Ticks off the checklist for the product (8–9 documents)</li><li>Compares names, licence numbers, ID numbers, VAT number and IBAN with the application form</li><li>Flags expired or soon-to-expire documents</li><li>Flags blurry scans for a person to look at</li></ul>
+      <div class="ba"><div><b>Before</b>A person reads every page and compares by eye</div><div><b>After</b>A list of exact differences to fix</div></div></div>
+    <div class="job"><h3>Checks invoices before money goes out</h3>
+      <ul><li>Was the request sent from a registered email?</li><li>Is the buyer or supplier approved? Do the invoice number, amount and 5% VAT add up?</li><li>Was this invoice already financed? Is it too old, too long, or over the limit?</li><li>Is the money going to the right bank account?</li></ul>
+      <div class="ba"><div><b>Before</b>Mistakes found after a back-and-forth with the RM</div><div><b>After</b>Problems caught before anyone approves</div></div></div>
+  </div>
+  <div class="flow" aria-label="How a check works">
+    <span class="ai"><b>AI reads</b> the email or document</span><i>→</i><span><b>Fixed rules check</b> each field</span><i>→</i><span><b>Routed</b> to one owner, with a clock</span><i>→</i><span><b>A person decides</b></span>
+  </div>
+  <p class="small mute">Why split it this way? The AI is good at reading messy text and scans. Fixed rules are better for decisions, because anyone can see exactly why something was flagged.</p>
+</div></section>
+
+<style>
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:26px}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px}
+.bars .r{display:grid;grid-template-columns:11em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px;margin:9px 0}
+.bars .t{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}.bars .t i{display:block;height:100%}
+.bars .num{text-align:right;font-variant-numeric:tabular-nums}
+.rules{display:grid;gap:8px;margin-top:6px}.rules div{display:flex;gap:10px;align-items:center;font-size:15px}
+@media(max-width:900px){.charts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.bars .r{grid-template-columns:7.5em minmax(0,1fr) 3em;font-size:13px}}
+</style>
+<section class="band" id="data"><div class="wrap">
+  <h2>What the data says</h2>
+  <p class="lead">Six in ten messages belong to Operations, and most are instructions that need a person. But about a quarter could be fully or partly handled by the helper, for example sending a statement once the customer's identity is checked.</p>
+  <div class="charts">
+    <div class="card"><h3>What customers write about</h3><p class="small mute">270 messages by type</p><div class="bars" id="c-cat"></div></div>
+    <div class="card"><h3>Who should handle them</h3><p class="small mute">Messages by owner team</p><div class="bars" id="c-team"></div></div>
+    <div class="card"><h3>On time, by team</h3><p class="small mute">Share of finished requests answered within the promised time</p><div class="bars" id="c-sla"></div></div>
+    <div class="card"><h3>Colour code and follow-up rule</h3><p class="small mute">Every open request gets a colour and a reminder rhythm</p>
+      <div class="rules" id="c-rules"></div>
+      <p class="small mute" style="margin-top:14px">Deadlines: Urgent within 4 working hours, High 1 day, Normal 2 days, Low 3 days.</p></div>
+  </div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:26px}
+@media(max-width:900px){.ex{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
+</style>
+<section class="band" id="examples" style="background:var(--soft)"><div class="wrap">
+  <h2>Two examples of what the helper finds</h2>
+  <p class="small mute">Sample cases, invented for testing.</p>
+  <div class="ex">
+    <div class="card" style="background:var(--bg)"><h3>A new customer's joining file</h3>
+      <p class="small">"Customer G", a trading company asking for supplier financing. 9 of 9 documents received. <span class="tag t-bad">Send back to customer</span></p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Document</th><th>Form says</th><th>Document says</th><th>Result</th></tr></thead><tbody>
+        <tr><td>Trade licence</td><td>FZ-980803</td><td><b>FZ-980806</b></td><td><span class="tag t-bad">Wrong number</span></td></tr>
+        <tr><td>Passport</td><td>Valid</td><td><b>Expires 20 Nov 2025</b></td><td><span class="tag t-warn">Expiring soon</span></td></tr>
+        <tr><td>Emirates ID</td><td>Signatory's name and number</td><td>Same</td><td><span class="tag t-ok">OK</span></td></tr>
+      </tbody></table></div>
+      <p class="small mute">Harmless differences, like "L.L.C" instead of "LLC" in a company name, are not treated as mistakes, so the helper does not raise false alarms.</p></div>
+    <div class="card" style="background:var(--bg)"><h3>A request for money against an invoice</h3>
+      <p class="small">"Customer W" asks for an advance on a supplier's invoice. <span class="tag t-bad">Hold, ask the RM</span></p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Check</th><th>Request says</th><th>Invoice says</th><th>Result</th></tr></thead><tbody>
+        <tr><td>Invoice number</td><td>INV-90371</td><td><b>INV-90372</b></td><td><span class="tag t-bad">Doesn't match</span></td></tr>
+        <tr><td>Invoice age</td><td>Under 90 days</td><td><b>110 days old</b></td><td><span class="tag t-warn">Too old</span></td></tr>
+        <tr><td>Amount</td><td>AED 65,625</td><td>AED 65,625</td><td><span class="tag t-ok">OK</span></td></tr>
+        <tr><td>Bank account</td><td>Approved supplier's</td><td>Same</td><td><span class="tag t-ok">OK</span></td></tr>
+      </tbody></table></div>
+      <p class="small mute">When everything passes, the helper also works out the payout: up to 90% of the invoice, minus a small discount for the days until the buyer pays.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+  <h2>Test results: 30 out of 30 planted mistakes caught, no false alarms</h2>
+  <p class="lead">We made 12 joining files and 16 money requests, and hid 30 mistakes in them on purpose: missing and expired documents, wrong ID numbers, a different signatory, duplicate invoices, the wrong bank account and more. We also added harmless differences that should not be flagged.</p>
+  <div class="figs">
+    <div><b>30/30</b><span>planted mistakes caught</span></div>
+    <div><b>0</b><span>false alarms</span></div>
+    <div><b>14</b><span>kinds of check on joining documents</span></div>
+    <div><b>14</b><span>kinds of check on money requests</span></div>
+  </div>
+  <p class="small mute" style="margin-top:20px">An honest note: this proves the checking rules work. The next test is how accurately the AI reads real, messy documents, and how well it sorts real messages. The working prototype includes a test that scores the AI on 20 messages from the dataset.</p>
+</div></section>
+
+<style>
+dl.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 36px;margin-top:22px}
+dl.g div{padding:12px 0;border-bottom:1px solid var(--line)}dl.g dt{font-weight:600}dl.g dd{margin:2px 0 0;color:var(--mute);font-size:15px}
+@media(max-width:760px){dl.g{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="words" style="background:var(--soft)"><div class="wrap">
+  <h2>Glossary: the words on this page</h2>
+  <dl class="g">
+    <div><dt>Working capital gap</dt><dd>The time between selling goods and getting paid. CredibleX fills it with cash.</dd></div>
+    <div><dt>Drawdown</dt><dd>Taking money out of an approved credit line, usually against one invoice.</dd></div>
+    <div><dt>Due diligence</dt><dd>Checking a new customer is who they say they are, with valid documents, before lending.</dd></div>
+    <div><dt>Discrepancy</dt><dd>A difference between two things that should match, like the form and the document.</dd></div>
+    <div><dt>SLA</dt><dd>Service level agreement: the promised time to answer or finish a request.</dd></div>
+    <div><dt>Advance rate</dt><dd>The share of an invoice CredibleX pays upfront, for example 90%.</dd></div>
+    <div><dt>Tenor</dt><dd>How long the money is lent for, until the buyer pays.</dd></div>
+    <div><dt>RM</dt><dd>Relationship manager: the customer's main contact at CredibleX.</dd></div>
+    <div><dt>IBAN</dt><dd>The bank account number used for transfers. In the UAE it starts with "AE".</dd></div>
+    <div><dt>TRN</dt><dd>Tax registration number for VAT: 15 digits in the UAE.</dd></div>
+  </dl>
+</div></section>
+
+<footer class="band" style="padding-block:28px"><div class="wrap small mute">
+  <p>SP Jain School of Global Management × CredibleX student project · Customer Service AI Agent for CX. All data is synthetic and invented for coursework. This page shows summary figures only.</p>
+</div></footer>
+
+<script>
+{
+const D = {
+  cat: [['Instructions (do something)',113],['Information requests',97],['Complaints',24],['New business enquiries',20],['Spam / not customers',16]],
+  team: [['Operations',158],['Collections',27],['Finance',25],['Business development',20],['Credit',17],['Filtered out',16],['Technology',7]],
+  sla: [['Collections',56],['Operations',55],['Technology',33],['Business development',24],['Finance',19],['Credit',0]],
+  rules: [['var(--urg)','Urgent','Check every 2 hours'],['var(--high)','High','Check every day'],['var(--norm)','Normal (medium)','Check every other day'],['var(--low)','Low','Check every week']]
+};
+const bars = (rows, max, color, unit) => rows.map(([l, v]) => `<div class="r"><span>${l}</span><span class="t"><i style="width:${(v/max*100).toFixed(1)}%;background:${color}"></i></span><span class="num">${v}${unit}</span></div>`).join('');
+document.getElementById('c-cat').innerHTML = bars(D.cat, 113, 'var(--ink)', '');
+document.getElementById('c-team').innerHTML = bars(D.team, 158, 'var(--ink)', '');
+document.getElementById('c-sla').innerHTML = bars(D.sla, 100, 'var(--green)', '%');
+document.getElementById('c-rules').innerHTML = D.rules.map(([c, n, t]) => `<div><i class="dot" style="background:${c}"></i><b style="min-width:9em">${n}</b><span class="mute">${t}</span></div>`).join('');
+}
+</script>
+</body>
+</html>
